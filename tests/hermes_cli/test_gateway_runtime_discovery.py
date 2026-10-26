@@ -1,6 +1,8 @@
 """Private discovery must not assume another process shares its temp root."""
 import json
+import os
 import socket
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -425,3 +427,14 @@ def test_a_caller_loaded_before_the_repair_parameter_gets_the_same_decision(tmp_
     assert (old_owner.name, mode(old_overlay / "gateway.lock"), mode(old_unserved / "gateway.lock")) == (
         new_owner.name, mode(new_overlay / "gateway.lock"), mode(new_unserved / "gateway.lock"))
     assert (mode(new_overlay / "gateway.lock"), mode(new_unserved / "gateway.lock")) == expected[judged]
+
+
+@pytest.mark.skipif(not sys.platform.startswith("freebsd"), reason="FreeBSD getpeereid(3)")
+def test_socket_peer_uid_on_freebsd():
+    """FreeBSD has no SO_PEERCRED; without getpeereid the peer is unknown and the gateway
+    refuses every session ticket."""
+    from hermes_cli.gateway_runtime_discovery import socket_peer_uid
+
+    left, right = socket.socketpair(socket.AF_UNIX)
+    with left, right:
+        assert socket_peer_uid(left) == os.getuid()
