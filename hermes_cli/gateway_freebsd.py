@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from pathlib import Path
 import os
-import pwd
 import shutil
 import subprocess
 import sys
@@ -121,6 +120,7 @@ def freebsd_rc_running() -> bool:
 
 
 def _account_home_dir(user: str) -> str | None:
+    import pwd  # local: the facade imports this module on Windows too
     try:
         return pwd.getpwnam(user).pw_dir
     except KeyError:
